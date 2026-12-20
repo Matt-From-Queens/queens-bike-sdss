@@ -1,0 +1,5 @@
+flask.log
+*.bak_*
+__pycache__/
+*.pyc
+.DS_Store
