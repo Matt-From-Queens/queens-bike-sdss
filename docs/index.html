@@ -1,0 +1,439 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Queens Bicycle Infrastructure Priority SDSS</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100vh; min-height: 100vh; display: flex; overflow: hidden; font-family: system-ui, sans-serif; }
+    .sidebar { width: 345px; min-width: 345px; background: #fff; border-right: 1px solid #d1d5db; padding: 14px; overflow-y: auto; box-sizing: border-box; }
+    .sidebar h1 { font-size: 16px; margin: 0 0 2px; }
+    .sub { font-size: 11px; color: #4b5563; margin-bottom: 10px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px; margin-bottom: 10px; }
+    .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; color: #374151; }
+    .archetypes { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .arch-btn { font-size: 11.5px; padding: 6px 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 4px; text-align: left; cursor: pointer; white-space: normal; line-height: 1.25; }
+    .arch-btn.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .export-link { display: block; margin-top: 8px; font-size: 12px; color: #1d4ed8; text-decoration: none; }
+    .slider-row { margin-bottom: 8px; font-size: 12px; }
+    .slider-row label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 3px; white-space: nowrap; }
+    .slider-row input { width: 100%; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi { border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px; text-align: center; }
+    .kpi strong { display: block; font-size: 16px; }
+    .kpi span { font-size: 10.5px; color: #4b5563; }
+    .w-row { margin-bottom: 6px; }
+    .w-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 2px; }
+    .w-bar { height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+    .w-fill { height: 100%; background: #1d4ed8; }
+    #map { flex: 1 1 auto; width: 100%; height: 100vh; min-height: 100vh; }
+    .legend { background: #111827; color: #f9fafb; padding: 8px 10px; border-radius: 6px; font-size: 11px; line-height: 1.4; }
+    .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: middle; }
+  
+    .btn-row { display: flex; gap: 6px; margin-top: 8px; }
+    .mini-btn { flex: 1; font-size: 11.5px; padding: 5px 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 4px; cursor: pointer; }
+    .mini-btn:hover { background: #eff6ff; }
+    .arch-pill { font-size: 11px; font-weight: 600; color: #1d4ed8; margin-bottom: 6px; }
+    .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; border: 1px solid #1f2937; vertical-align: middle; }
+  
+    .cmp-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e5e7eb; font-size: 11.5px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
+    .cmp-table th, .cmp-table td { padding: 3px 4px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    .cmp-table td:last-child, .cmp-table th:last-child { text-align: right; }
+    .cmp-active { background: #eff6ff; font-weight: 600; }
+    
+  
+    .cmp-box { display: block !important; margin: 10px 0 !important; padding: 8px !important; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; font-size: 11.5px; }
+    .cmp-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
+    .cmp-table th, .cmp-table td { padding: 3px 4px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .cmp-table td:last-child, .cmp-table th:last-child { text-align: right; }
+    .cmp-active { background: #dbeafe; font-weight: 600; }
+
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+<div class="cmp-box" id="unit-compare" style="display:block;margin:10px 0;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:11.5px;"><b>Selected Unit Trade-offs</b><div id="unit-compare-body" style="color:#6b7280;margin-top:4px;">Click any point on the map to compare scores across archetypes.</div></div>
+    <h1>Queens Bicycle Infrastructure Priority SDSS</h1>
+    <div class="sub">PostGIS / Flask MCDA &bull; Live Candidate Units</div>
+    <div class="card">
+      <h2>1. Stakeholder Archetypes</h2>
+      <div class="archetypes" id="archetype-buttons"></div>
+      <div class="btn-row"><a class="export-link" id="export-geojson" style="margin-top:0;flex:1;" href="/api/candidates?archetype=vision_zero" download="wq_sdss_vision_zero.geojson">Export GeoJSON</a><button type="button" class="mini-btn" id="reset-view">Reset View</button></div>
+    </div>
+    <div class="card">
+      <h2>Archetype Weights</h2>
+      <div id="weights-list" style="font-size:12px;"></div>
+    </div>
+    <div class="card">
+      <h2>2. Weight Preview (Client Filter)</h2>
+      <div class="slider-row">
+        <label for="min-score"><span>Min Score Filter</span><span id="min-val">0.00</span></label>
+        <input id="min-score" type="range" min="0" max="1" step="0.05" value="0">
+      </div>
+      <div class="slider-row">
+        <label for="radius"><span>Marker Radius</span><span id="rad-val">4px</span></label>
+        <input id="radius" type="range" min="2" max="12" step="1" value="4">
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Live Scorecard</h2>
+      <div class="arch-pill" id="kpi-arch">Vision Zero</div>
+      <div class="kpis">
+        <div class="kpi"><strong id="kpi-mean">-</strong><span>Mean Score</span></div>
+        <div class="kpi"><strong id="kpi-hot">-</strong><span>Hot Units (&ge;0.80)</span></div>
+      </div>
+      <div class="sub" id="kpi-count" style="margin-top:8px;">Loading...</div>
+    </div>
+  <details id="method-notes" open style="margin-top:10px;padding:8px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:11px;color:#1e293b;"><summary style="cursor:pointer;font-weight:600;">Methodology &amp; Data Notes</summary><div style="margin-top:6px;line-height:1.45;"><div><b>Relative MCDA:</b> Weighted trade-off index (red = stronger fit, blue = weaker fit), not raw crash counts.</div><div style="margin-top:4px;"><b>Inputs:</b> 500ft crashes, 1/4-mi docks, bike gap, bus overlap, and curb parking sensitivity.</div><div style="margin-top:4px;"><b>Guardrail:</b> Keep custom weights at 100% for apples-to-apples comparisons.</div></div></details>
+</aside>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const ARCHETYPES = [
+      ["vision_zero", "Vision Zero", "Prioritizes high-crash corridors & safety"],
+      ["working_class", "Working Class", "Focuses on Citi Bike docks & transit links"],
+      ["commercial_driver", "Commercial Driver", "Balances curb parking & bus loading zones"],
+      ["emergency_response", "Emergency Response", "Protects crash hotspots & response lanes"],
+      ["future_bike_expansion", "Bike Extension", "Targets bike lane network gaps & docks"],
+      ["residential_preservation", "Residential Preservation", "Protects neighborhood curb parking & calm"]
+    ];
+    function activeArchInfo() {
+      return ARCHETYPES.find(function(a) { return a[0] === currentArch; }) || ARCHETYPES[0];
+    }
+    const WEIGHTS = {
+      vision_zero: { Crashes: 0.45, "Bike Gap": 0.25, Docks: 0.15, Bus: 0.10, Parking: 0.05 },
+      working_class: { Docks: 0.30, Crashes: 0.25, Bus: 0.20, "Bike Gap": 0.15, Parking: 0.10 },
+      commercial_driver: { Parking: 0.35, Bus: 0.25, Crashes: 0.15, "Bike Gap": 0.10, Docks: 0.15 },
+      emergency_response: { Crashes: 0.35, Bus: 0.25, Parking: 0.20, "Bike Gap": 0.10, Docks: 0.10 },
+      future_bike_expansion: { "Bike Gap": 0.40, Docks: 0.25, Crashes: 0.20, Bus: 0.10, Parking: 0.05 },
+      residential_preservation: { Parking: 0.35, Docks: 0.20, Crashes: 0.15, Bus: 0.15, "Bike Gap": 0.15 }
+    };
+    const WEIGHT_META = {
+      Crashes: ["Traffic Crashes (500ft)", "Higher weight = prioritize injury hotspots"],
+      "Bike Gap": ["Missing Bike Network", "Higher weight = close protected-lane gaps"],
+      Docks: ["Citi Bike Access (1/4 mi)", "Higher weight = serve dense rider stations"],
+      Bus: ["Bus Corridor Overlap", "Higher weight = coordinate with surface transit"],
+      Parking: ["Curb Parking Sensitivity", "Higher weight = protect on-street spaces"]
+    };
+    let currentArch = "vision_zero", rawGeoJSON = null;
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
+    const esriGray = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Esri" });
+    const map = L.map("map", { center: [40.76, -73.92], zoom: 13, layers: [osm], preferCanvas: true});
+    const candidateGroup = L.layerGroup().addTo(map);
+    L.control.layers({ "OpenStreetMap": osm, "Esri Light Gray": esriGray }, { "Bike Infra Priority": candidateGroup }, { position: "topright" }).addTo(map);
+    function colorFor(s) {
+      const v = Number(s);
+      if (Number.isNaN(v)) return "#cccccc";
+      return v >= 0.80 ? "#d73027" : v >= 0.65 ? "#fc8d59" : v >= 0.50 ? "#ffffbf" : v >= 0.35 ? "#91bfdb" : "#4575b4";
+    }
+    function renderWeights() {
+      const box = document.getElementById("weights-list");
+      if (!box) return;
+      const w = WEIGHTS[currentArch] || {};
+      box.innerHTML = Object.entries(w).map(function(entry) {
+        const key = entry[0], v = entry[1];
+        const pct = Math.round(v * 100);
+        const meta = WEIGHT_META[key] || [key, ""];
+        return '<div class="w-row"><div class="w-head"><span><strong>' + meta[0] + '</strong></span><span>' + pct + '%</span></div><div style="font-size:10px;color:#6b7280;margin-bottom:3px;">' + meta[1] + '</div><div class="w-bar"><div class="w-fill" style="width:' + pct + '%"></div></div></div>';
+      }).join("");
+    }
+    function renderButtons() {
+      const box = document.getElementById("archetype-buttons");
+      box.innerHTML = "";
+      ARCHETYPES.forEach(function(item) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "arch-btn" + (item[0] === currentArch ? " active" : "");
+        btn.innerHTML = "<strong>" + item[1] + "</strong><br><span style='font-size:10px;opacity:0.85;font-weight:400;'>" + item[2] + "</span>";
+        btn.onclick = function() { currentArch = item[0]; 
+    const resetBtn = document.getElementById("reset-view");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function() {
+        map.setView([40.76, -73.92], 13);
+      });
+    }
+
+    renderButtons(); loadData(); };
+        box.appendChild(btn);
+      });
+      renderWeights();
+      updateLegend();
+    }
+    function renderLayer() {
+      if (!rawGeoJSON) return;
+      const minScore = Number(document.getElementById("min-score").value);
+      const radius = Number(document.getElementById("radius").value);
+      document.getElementById("min-val").textContent = minScore.toFixed(2);
+      document.getElementById("rad-val").textContent = radius + "px";
+      candidateGroup.clearLayers();
+      const features = (rawGeoJSON.features || []).filter(function(f) { return Number(f.properties.score) >= minScore; }).map(function(f) {
+        if (f.geometry && f.geometry.type === "MultiPoint" && Array.isArray(f.geometry.coordinates[0])) {
+          return Object.assign({}, f, { geometry: { type: "Point", coordinates: f.geometry.coordinates[0] } });
+        }
+        return f;
+      });
+      L.geoJSON({ type: "FeatureCollection", features: features }, {
+        pointToLayer: function(f, latlng) { return L.circleMarker(latlng, { radius: radius, fillColor: colorFor(f.properties.score), color: "#1f2937", weight: 0.7, fillOpacity: 0.82 }); },
+        onEachFeature: function(f, l) { const p = f.properties; l.bindPopup("<b>Unit " + p.unit_id + "</b><br><i>" + activeArchInfo()[1] + "</i><br>Score: " + Number(p.score).toFixed(3) + "<br>Crashes (500ft): " + p.crashes_500ft + "<br>Docks (1/4 mi): " + p.docks_qtr_mi); }
+      }).addTo(candidateGroup);
+      const scores = features.map(function(f) { return Number(f.properties.score); }).filter(function(v) { return !Number.isNaN(v); });
+      const mean = scores.length ? scores.reduce(function(a, b) { return a + b; }, 0) / scores.length : 0;
+      const hotPct = scores.length ? 100 * scores.filter(function(v) { return v >= 0.80; }).length / scores.length : 0;
+      document.getElementById("kpi-mean").textContent = mean.toFixed(3);
+      document.getElementById("kpi-hot").textContent = hotPct.toFixed(1) + "%";
+      document.getElementById("kpi-count").textContent = features.length + " / " + (rawGeoJSON.features || []).length + " units shown";
+      setTimeout(function() { map.invalidateSize(); }, 50);
+    }
+    async function loadData() {
+      const info = activeArchInfo();
+      const link = document.getElementById("export-geojson");
+      link.href = "/api/candidates?archetype=" + encodeURIComponent(currentArch);
+      link.setAttribute("download", "wq_sdss_" + currentArch + ".geojson");
+      const kpiArch = document.getElementById("kpi-arch");
+      if (kpiArch) kpiArch.textContent = info[1];
+      const countEl = document.getElementById("kpi-count");
+      if (countEl) countEl.textContent = "Updating...";
+      const resp = await fetch("/api/candidates?archetype=" + encodeURIComponent(currentArch));
+      rawGeoJSON = await resp.json();
+      renderLayer();
+    }
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = function() {
+      const div = L.DomUtil.create("div", "legend");
+      div.id = "map-legend";
+      return div;
+    };
+    legend.addTo(map);
+    function updateLegend() {
+      const div = document.getElementById("map-legend");
+      if (!div) return;
+      const info = activeArchInfo();
+      const rows = [
+        ["#d73027", "&ge; 0.80 — High priority (hot)"],
+        ["#fc8d59", "0.65 &ndash; 0.79 — Elevated priority"],
+        ["#ffffbf", "0.50 &ndash; 0.64 — Moderate / mixed"],
+        ["#91bfdb", "0.35 &ndash; 0.49 — Lower priority"],
+        ["#4575b4", "&lt; 0.35 — Lowest priority (cold)"]
+      ];
+      div.innerHTML =
+        "<b>" + info[1] + "</b>" +
+        "<div style='font-size:10px;color:#d1d5db;margin-bottom:4px;max-width:195px;'>" + info[2] + "</div>" +
+        rows.map(function(r) { return '<div><i style="background:' + r[0] + '"></i>' + r[1] + '</div>'; }).join("") +
+        "<div style='font-size:9.5px;color:#e5e7eb;margin-top:5px;border-top:1px solid rgba(255,255,255,0.2);padding-top:4px;max-width:195px;'>Red = stronger composite fit; Blue = weaker fit (relative MCDA score, not crash count).</div>";
+    }
+    document.getElementById("min-score").addEventListener("input", renderLayer);
+    document.getElementById("radius").addEventListener("input", renderLayer);
+    renderButtons();
+    loadData();
+  </script>
+
+  <script>
+  (function() {
+    const sidebar = document.querySelector(".sidebar");
+    if (sidebar && !document.getElementById("unit-compare")) {
+      const box = document.createElement("div");
+      box.className = "cmp-box";
+      box.id = "unit-compare";
+      box.innerHTML = '<b>Selected Unit Trade-offs</b><div id="unit-compare-body" style="color:#6b7280;margin-top:4px;">Click any point on the map to compare scores across archetypes.</div>';
+      sidebar.appendChild(box);
+    }
+
+    const archCache = {};
+    async function getArchetypeCollection(arch) {
+      if (archCache[arch]) return archCache[arch];
+      const r = await fetch("/api/candidates?archetype=" + encodeURIComponent(arch));
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const index = new Map();
+      for (const f of (j.features || [])) {
+        const pr = f.properties || {};
+        if (pr.unit_id !== undefined) index.set(String(pr.unit_id), Number(pr.score));
+      }
+      archCache[arch] = index;
+      return index;
+    }
+
+    window.showUnitComparison = async function(props) {
+      const body = document.getElementById("unit-compare-body");
+      if (!body || !props) return;
+      const uid = String(props.unit_id);
+      body.innerHTML = "Loading <b>Unit " + uid + "</b>...";
+      try {
+        const archList = (typeof ARCHETYPES !== "undefined") ? ARCHETYPES : [];
+        const activeKey = (typeof currentArch !== "undefined") ? currentArch : "";
+        const scores = {};
+        if (activeKey) scores[activeKey] = Number(props.score);
+
+        await Promise.all(archList.map(async function(item) {
+          const key = item[0];
+          const idx = await getArchetypeCollection(key);
+          if (idx.has(uid)) scores[key] = idx.get(uid);
+        }));
+
+        const rows = archList.map(function(item) {
+          const key = item[0], label = item[1];
+          const val = scores[key];
+          const txt = (typeof val === "number" && !Number.isNaN(val)) ? val.toFixed(3) : "—";
+          const cls = (key === activeKey) ? ' class="cmp-active"' : "";
+          return "<tr" + cls + "><td>" + label + "</td><td>" + txt + "</td></tr>";
+        }).join("");
+
+        body.innerHTML =
+          "<div><b>Unit " + uid + "</b> · Crashes: " + (props.crashes_500ft ?? "—") + " · Docks: " + (props.docks_qtr_mi ?? "—") + "</div>" +
+          '<table class="cmp-table"><thead><tr><th>Archetype</th><th>Score</th></tr></thead><tbody>' + rows + "</tbody></table>";
+      } catch (err) {
+        body.textContent = "Comparison unavailable: " + err.message;
+      }
+    };
+
+    // Wrap candidateGroup.addData / layer clicks safely if present
+    const origAddTo = L.GeoJSON.prototype.addData;
+    if (origAddTo && !origAddTo._wqWrapped) {
+      L.GeoJSON.prototype.addData = function(data) {
+        const res = origAddTo.call(this, data);
+        this.eachLayer(function(layer) {
+          if (layer.feature && layer.feature.properties && !layer._wqBound) {
+            layer._wqBound = true;
+            layer.on("click", function() { window.showUnitComparison(layer.feature.properties); });
+          }
+        });
+        return res;
+      };
+      L.GeoJSON.prototype.addData._wqWrapped = true;
+    }
+  })();
+  </script>
+
+<script>
+(function() {
+  const cache = {};
+  async function loadArchMap(arch) {
+    if (cache[arch]) return cache[arch];
+    const r = await fetch("/api/candidates?archetype=" + encodeURIComponent(arch));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    const m = new Map();
+    for (const f of (data.features || [])) {
+      const pr = f.properties || {};
+      if (pr.unit_id !== undefined) m.set(String(pr.unit_id), Number(pr.score));
+    }
+    cache[arch] = m;
+    return m;
+  }
+
+  window.showUnitComparison = async function(props) {
+    const body = document.getElementById("unit-compare-body");
+    if (!body || !props) return;
+    const uid = String(props.unit_id);
+    body.innerHTML = "Loading <b>Unit " + uid + "</b>...";
+    try {
+      const list = (typeof ARCHETYPES !== "undefined") ? ARCHETYPES : [];
+      const active = (typeof currentArch !== "undefined") ? currentArch : "";
+      const scores = {};
+      if (active) scores[active] = Number(props.score);
+      await Promise.all(list.map(async function(item) {
+        const m = await loadArchMap(item[0]);
+        if (m.has(uid)) scores[item[0]] = m.get(uid);
+      }));
+      const rows = list.map(function(item) {
+        const k = item[0], label = item[1];
+        const v = scores[k];
+        const txt = (typeof v === "number" && !Number.isNaN(v)) ? v.toFixed(3) : "—";
+        const cls = (k === active) ? " style="background:#dbeafe;font-weight:600;"" : "";
+        return "<tr" + cls + "><td>" + label + "</td><td style="text-align:right;">" + txt + "</td></tr>";
+      }).join("");
+      body.innerHTML =
+        "<div><b>Unit " + uid + "</b> · Crashes: " + (props.crashes_500ft ?? "—") + " · Docks: " + (props.docks_qtr_mi ?? "—") + "</div>" +
+        "<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;"><thead><tr><th style="text-align:left;">Archetype</th><th style="text-align:right;">Score</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    } catch (e) {
+      body.textContent = "Comparison error: " + e.message;
+    }
+  };
+
+  function bindMarkers() {
+    if (typeof candidateGroup === "undefined" || !candidateGroup || !candidateGroup.eachLayer) return;
+    candidateGroup.eachLayer(function(layer) {
+      const props = (layer.feature && layer.feature.properties) || layer._wqProps;
+      if (props && !layer._wqBound) {
+        layer._wqBound = true;
+        layer.on("click", function() { window.showUnitComparison(props); });
+      }
+    });
+  }
+  setInterval(bindMarkers, 1000);
+})();
+</script>
+<script>
+(function() {
+  function ensurePart2UI() {
+    const sidebar = document.querySelector("aside.sidebar") || document.querySelector(".sidebar");
+    if (!sidebar) return;
+
+    if (!document.getElementById("weight-guardrail")) {
+      const badge = document.createElement("div");
+      badge.id = "weight-guardrail";
+      badge.style.cssText = "margin:8px 0;padding:6px 8px;border-radius:6px;font-size:11px;border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;";
+      const weightsAnchor = Array.from(sidebar.querySelectorAll("h2,h3,div,b")).find(function(el) {
+        return /ARCHETYPE WEIGHTS/i.test(el.textContent || "");
+      });
+      if (weightsAnchor && weightsAnchor.parentElement) {
+        weightsAnchor.insertAdjacentElement("afterend", badge);
+      } else {
+        sidebar.appendChild(badge);
+      }
+    }
+
+    if (!document.getElementById("method-notes")) {
+      const details = document.createElement("details");
+      details.id = "method-notes";
+      details.style.cssText = "margin-top:10px;padding:8px;border:1px solid #e2e8f0;border-radius:6px;background:#ffffff;font-size:11px;color:#334155;";
+      details.innerHTML =
+        "<summary style="cursor:pointer;font-weight:600;">Methodology &amp; Data Notes</summary>" +
+        "<div style="margin-top:6px;line-height:1.45;">" +
+        "<div><b>Relative MCDA:</b> Scores are normalized trade-off indices (red = stronger fit, blue = weaker fit), not raw crash counts.</div>" +
+        "<div style="margin-top:4px;"><b>Inputs:</b> 500ft crash context, 1/4-mi dock access, bike-gap coverage, bus overlap, and curb parking sensitivity.</div>" +
+        "<div style="margin-top:4px;"><b>Guardrail:</b> Custom weight sets should sum to 100% before comparing across archetypes.</div>" +
+        "</div>";
+      sidebar.appendChild(details);
+    }
+  }
+
+  function refreshWeightGuardrail() {
+    ensurePart2UI();
+    const badge = document.getElementById("weight-guardrail");
+    if (!badge) return;
+    const inputs = Array.from(document.querySelectorAll("#weights input[type="range"], .weights input[type="range"], input[data-weight]"));
+    if (!inputs.length) {
+      badge.textContent = "Weight sum: preset active (verify 100% for custom sliders)";
+      return;
+    }
+    const vals = inputs.map(function(i) { return parseFloat(i.value); }).filter(function(v) { return !Number.isNaN(v); });
+    const sum = vals.reduce(function(a, b) { return a + b; }, 0);
+    const normSum = sum <= 1.5 ? sum * 100 : sum;
+    const diff = Math.abs(normSum - 100);
+    if (diff <= 1.0) {
+      badge.style.background = "#ecfdf5";
+      badge.style.borderColor = "#86efac";
+      badge.style.color = "#166534";
+      badge.textContent = "Weight sum: " + normSum.toFixed(0) + "% (balanced)";
+    } else {
+      badge.style.background = "#fef2f2";
+      badge.style.borderColor = "#fca5a5";
+      badge.style.color = "#991b1b";
+      badge.textContent = "Weight sum: " + normSum.toFixed(0) + "% (target 100% for apples-to-apples MCDA)";
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", refreshWeightGuardrail);
+  document.addEventListener("input", refreshWeightGuardrail);
+  setInterval(refreshWeightGuardrail, 1500);
+})();
+</script>
+
+<script>(function(){const t=atob("PHNjcmlwdD4KKGZ1bmN0aW9uKCkgewogIGNvbnN0IEtFWSA9ICJ3cV9zaGFyZV91cmxfdjEiOwogIGlmICh3aW5kb3dbS0VZXSkgcmV0dXJuOwogIHdpbmRvd1tLRVldID0gdHJ1ZTsKCiAgZnVuY3Rpb24gZmluZElucHV0QnlMYWJlbChyZSkgewogICAgY29uc3QgbGFiZWxzID0gQXJyYXkuZnJvbShkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCJsYWJlbCxkaXYsc3BhbixiIikpOwogICAgZm9yIChjb25zdCBlbCBvZiBsYWJlbHMpIHsKICAgICAgaWYgKHJlLnRlc3QoKGVsLnRleHRDb250ZW50IHx8ICIiKS50cmltKCkpKSB7CiAgICAgICAgY29uc3QgYm94ID0gZWwuY2xvc2VzdCgiZGl2IikgfHwgZWwucGFyZW50RWxlbWVudDsKICAgICAgICBjb25zdCBpbnAgPSBib3ggJiYgYm94LnF1ZXJ5U2VsZWN0b3IoJ2lucHV0W3R5cGU9InJhbmdlIl0sIGlucHV0W3R5cGU9Im51bWJlciJdJyk7CiAgICAgICAgaWYgKGlucCkgcmV0dXJuIGlucDsKICAgICAgfQogICAgfQogICAgcmV0dXJuIG51bGw7CiAgfQoKICBmdW5jdGlvbiBnZXRDb250cm9scygpIHsKICAgIGNvbnN0IG1pblNjb3JlSW5wdXQgPQogICAgICBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCdpbnB1dFtuYW1lPSJtaW5fc2NvcmUiXSwgI21pbi1zY29yZSwgI21pblNjb3JlJykgfHwKICAgICAgZmluZElucHV0QnlMYWJlbCgvbWluIHNjb3JlL2kpOwogICAgY29uc3QgcmFkaXVzSW5wdXQgPQogICAgICBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCdpbnB1dFtuYW1lPSJyYWRpdXMiXSwgI21hcmtlci1yYWRpdXMsICNyYWRpdXMnKSB8fAogICAgICBmaW5kSW5wdXRCeUxhYmVsKC9tYXJrZXIgcmFkaXVzL2kpOwogICAgcmV0dXJuIHsgbWluU2NvcmVJbnB1dCwgcmFkaXVzSW5wdXQgfTsKICB9CgogIGZ1bmN0aW9uIGdldEFjdGl2ZUFyY2hldHlwZSgpIHsKICAgIGlmICh0eXBlb2YgY3VycmVudEFyY2ggPT09ICJzdHJpbmciICYmIGN1cnJlbnRBcmNoKSByZXR1cm4gY3VycmVudEFyY2g7CiAgICBjb25zdCBhY3RpdmUgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCIuYXJjaC1idG4uYWN0aXZlLCBbZGF0YS1hcmNoZXR5cGVdLmFjdGl2ZSwgW2FyaWEtcHJlc3NlZD0ndHJ1ZSddIik7CiAgICByZXR1cm4gKGFjdGl2ZSAmJiAoYWN0aXZlLmRhdGFzZXQuYXJjaGV0eXBlIHx8IGFjdGl2ZS52YWx1ZSkpIHx8ICIiOwogIH0KCiAgZnVuY3Rpb24gc3luY1VybEZyb21TdGF0ZSgpIHsKICAgIGNvbnN0IHBhcmFtcyA9IG5ldyBVUkxTZWFyY2hQYXJhbXMod2luZG93LmxvY2F0aW9uLnNlYXJjaCk7CiAgICBjb25zdCBhcmNoID0gZ2V0QWN0aXZlQXJjaGV0eXBlKCk7CiAgICBpZiAoYXJjaCkgcGFyYW1zLnNldCgiYXJjaGV0eXBlIiwgYXJjaCk7CgogICAgY29uc3QgeyBtaW5TY29yZUlucHV0LCByYWRpdXNJbnB1dCB9ID0gZ2V0Q29udHJvbHMoKTsKICAgIGlmIChtaW5TY29yZUlucHV0ICYmIG1pblNjb3JlSW5wdXQudmFsdWUgIT09ICIiKSBwYXJhbXMuc2V0KCJtaW5fc2NvcmUiLCBTdHJpbmcobWluU2NvcmVJbnB1dC52YWx1ZSkpOwogICAgaWYgKHJhZGl1c0lucHV0ICYmIHJhZGl1c0lucHV0LnZhbHVlICE9PSAiIikgcGFyYW1zLnNldCgicmFkaXVzIiwgU3RyaW5nKHJhZGl1c0lucHV0LnZhbHVlKSk7CgogICAgaWYgKHR5cGVvZiBtYXAgIT09ICJ1bmRlZmluZWQiICYmIG1hcCAmJiB0eXBlb2YgbWFwLmdldENlbnRlciA9PT0gImZ1bmN0aW9uIikgewogICAgICBjb25zdCBjID0gbWFwLmdldENlbnRlcigpOwogICAgICBwYXJhbXMuc2V0KCJsYXQiLCBjLmxhdC50b0ZpeGVkKDQpKTsKICAgICAgcGFyYW1zLnNldCgibG5nIiwgYy5sbmcudG9GaXhlZCg0KSk7CiAgICAgIHBhcmFtcy5zZXQoInpvb20iLCBTdHJpbmcobWFwLmdldFpvb20oKSkpOwogICAgfQoKICAgIGNvbnN0IG5leHQgPSB3aW5kb3cubG9jYXRpb24ucGF0aG5hbWUgKyAiPyIgKyBwYXJhbXMudG9TdHJpbmcoKTsKICAgIHdpbmRvdy5oaXN0b3J5LnJlcGxhY2VTdGF0ZSh7fSwgIiIsIG5leHQpOwogIH0KCiAgZnVuY3Rpb24gYXBwbHlVcmxTdGF0ZU9uY2UoKSB7CiAgICBjb25zdCBwYXJhbXMgPSBuZXcgVVJMU2VhcmNoUGFyYW1zKHdpbmRvdy5sb2NhdGlvbi5zZWFyY2gpOwogICAgY29uc3QgYXJjaCA9IHBhcmFtcy5nZXQoImFyY2hldHlwZSIpOwogICAgY29uc3QgbWluU2NvcmUgPSBwYXJhbXMuZ2V0KCJtaW5fc2NvcmUiKTsKICAgIGNvbnN0IHJhZGl1cyA9IHBhcmFtcy5nZXQoInJhZGl1cyIpOwogICAgY29uc3QgbGF0ID0gcGFyc2VGbG9hdChwYXJhbXMuZ2V0KCJsYXQiKSk7CiAgICBjb25zdCBsbmcgPSBwYXJzZUZsb2F0KHBhcmFtcy5nZXQoImxuZyIpKTsKICAgIGNvbnN0IHpvb20gPSBwYXJzZUludChwYXJhbXMuZ2V0KCJ6b29tIiksIDEwKTsKCiAgICBpZiAoYXJjaCkgewogICAgICBpZiAodHlwZW9mIHNlbGVjdEFyY2hldHlwZSA9PT0gImZ1bmN0aW9uIikgewogICAgICAgIHRyeSB7IHNlbGVjdEFyY2hldHlwZShhcmNoKTsgfSBjYXRjaCAoXykge30KICAgICAgfSBlbHNlIHsKICAgICAgICBjb25zdCBidG4gPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCdbZGF0YS1hcmNoZXR5cGU9IicgKyBhcmNoICsgJyJdJyk7CiAgICAgICAgaWYgKGJ0bikgYnRuLmNsaWNrKCk7CiAgICAgIH0KICAgIH0KCiAgICBjb25zdCB7IG1pblNjb3JlSW5wdXQsIHJhZGl1c0lucHV0IH0gPSBnZXRDb250cm9scygpOwogICAgaWYgKG1pblNjb3JlICE9PSBudWxsICYmIG1pblNjb3JlSW5wdXQpIHsKICAgICAgbWluU2NvcmVJbnB1dC52YWx1ZSA9IG1pblNjb3JlOwogICAgICBtaW5TY29yZUlucHV0LmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCJpbnB1dCIsIHsgYnViYmxlczogdHJ1ZSB9KSk7CiAgICAgIG1pblNjb3JlSW5wdXQuZGlzcGF0Y2hFdmVudChuZXcgRXZlbnQoImNoYW5nZSIsIHsgYnViYmxlczogdHJ1ZSB9KSk7CiAgICB9CiAgICBpZiAocmFkaXVzICE9PSBudWxsICYmIHJhZGl1c0lucHV0KSB7CiAgICAgIHJhZGl1c0lucHV0LnZhbHVlID0gcmFkaXVzOwogICAgICByYWRpdXNJbnB1dC5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgiaW5wdXQiLCB7IGJ1YmJsZXM6IHRydWUgfSkpOwogICAgICByYWRpdXNJbnB1dC5kaXNwYXRjaEV2ZW50KG5ldyBFdmVudCgiY2hhbmdlIiwgeyBidWJibGVzOiB0cnVlIH0pKTsKICAgIH0KCiAgICBpZiAoIU51bWJlci5pc05hTihsYXQpICYmICFOdW1iZXIuaXNOYU4obG5nKSAmJiAhTnVtYmVyLmlzTmFOKHpvb20pICYmIHR5cGVvZiBtYXAgIT09ICJ1bmRlZmluZWQiICYmIG1hcCAmJiBtYXAuc2V0VmlldykgewogICAgICBtYXAuc2V0VmlldyhbbGF0LCBsbmddLCB6b29tKTsKICAgIH0KICB9CgogIGZ1bmN0aW9uIGVuc3VyZUNvcHlCdXR0b24oKSB7CiAgICBpZiAoZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoImNvcHktc2hhcmUtbGluayIpKSByZXR1cm47CiAgICBjb25zdCBzaWRlYmFyID0gZG9jdW1lbnQucXVlcnlTZWxlY3RvcigiYXNpZGUuc2lkZWJhciIpIHx8IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoIi5zaWRlYmFyIik7CiAgICBpZiAoIXNpZGViYXIpIHJldHVybjsKCiAgICBjb25zdCB3cmFwID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiZGl2Iik7CiAgICB3cmFwLnN0eWxlLmNzc1RleHQgPSAiZGlzcGxheTpmbGV4O2dhcDo2cHg7YWxpZ24taXRlbXM6Y2VudGVyO21hcmdpbjo4cHggMDsiOwoKICAgIGNvbnN0IGJ0biA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoImJ1dHRvbiIpOwogICAgYnRuLmlkID0gImNvcHktc2hhcmUtbGluayI7CiAgICBidG4udHlwZSA9ICJidXR0b24iOwogICAgYnRuLnRleHRDb250ZW50ID0gIkNvcHkgU2hhcmUgTGluayI7CiAgICBidG4uc3R5bGUuY3NzVGV4dCA9ICJmbGV4OjE7cGFkZGluZzo2cHggOHB4O2ZvbnQtc2l6ZToxMS41cHg7Ym9yZGVyOjFweCBzb2xpZCAjOTRhM2I4O2JvcmRlci1yYWRpdXM6NnB4O2JhY2tncm91bmQ6I2ZmZjtjdXJzb3I6cG9pbnRlcjsiOwoKICAgIGNvbnN0IHN0YXR1cyA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoInNwYW4iKTsKICAgIHN0YXR1cy5pZCA9ICJjb3B5LXNoYXJlLXN0YXR1cyI7CiAgICBzdGF0dXMuc3R5bGUuY3NzVGV4dCA9ICJmb250LXNpemU6MTFweDtjb2xvcjojMTY2NTM0OyI7CgogICAgYnRuLmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgYXN5bmMgZnVuY3Rpb24oKSB7CiAgICAgIHN5bmNVcmxGcm9tU3RhdGUoKTsKICAgICAgY29uc3QgdXJsID0gd2luZG93LmxvY2F0aW9uLmhyZWY7CiAgICAgIHRyeSB7CiAgICAgICAgYXdhaXQgbmF2aWdhdG9yLmNsaXBib2FyZC53cml0ZVRleHQodXJsKTsKICAgICAgICBzdGF0dXMudGV4dENvbnRlbnQgPSAiQ29waWVkIjsKICAgICAgfSBjYXRjaCAoXykgewogICAgICAgIHdpbmRvdy5wcm9tcHQoIkNvcHkgdmlldyBVUkw6IiwgdXJsKTsKICAgICAgfQogICAgICBzZXRUaW1lb3V0KGZ1bmN0aW9uKCkgeyBzdGF0dXMudGV4dENvbnRlbnQgPSAiIjsgfSwgMTgwMCk7CiAgICB9KTsKCiAgICB3cmFwLmFwcGVuZENoaWxkKGJ0bik7CiAgICB3cmFwLmFwcGVuZENoaWxkKHN0YXR1cyk7CgogICAgY29uc3QgY29tcGFyZUJveCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJ1bml0LWNvbXBhcmUiKTsKICAgIGlmIChjb21wYXJlQm94ICYmIGNvbXBhcmVCb3gucGFyZW50RWxlbWVudCA9PT0gc2lkZWJhcikgewogICAgICBjb21wYXJlQm94Lmluc2VydEFkamFjZW50RWxlbWVudCgiYWZ0ZXJlbmQiLCB3cmFwKTsKICAgIH0gZWxzZSB7CiAgICAgIHNpZGViYXIucHJlcGVuZCh3cmFwKTsKICAgIH0KICB9CgogIGRvY3VtZW50LmFkZEV2ZW50TGlzdGVuZXIoIkRPTUNvbnRlbnRMb2FkZWQiLCBmdW5jdGlvbigpIHsKICAgIGVuc3VyZUNvcHlCdXR0b24oKTsKICAgIHNldFRpbWVvdXQoYXBwbHlVcmxTdGF0ZU9uY2UsIDM1MCk7CiAgfSk7CiAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiY2hhbmdlIiwgc3luY1VybEZyb21TdGF0ZSk7CiAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBmdW5jdGlvbihlKSB7CiAgICBpZiAoZS50YXJnZXQgJiYgZS50YXJnZXQuY2xvc2VzdCgiYnV0dG9uLCBbZGF0YS1hcmNoZXR5cGVdIikpIHsKICAgICAgc2V0VGltZW91dChzeW5jVXJsRnJvbVN0YXRlLCAxMjApOwogICAgfQogIH0pOwogIHNldEludGVydmFsKGZ1bmN0aW9uKCkgewogICAgZW5zdXJlQ29weUJ1dHRvbigpOwogICAgc3luY1VybEZyb21TdGF0ZSgpOwogIH0sIDIwMDApOwp9KSgpOwo8L3NjcmlwdD4=");const d=document.createElement("div");d.innerHTML=t;const s=d.firstElementChild;const n=document.createElement("script");n.textContent=s.textContent;document.body.appendChild(n);})();</script>
+
+<script>(function(){const t=atob("PHNjcmlwdD4KKGZ1bmN0aW9uKCkgewogIGNvbnN0IEtFWSA9ICJ3cV9leHBvcnRfZmlsdGVyZWRfdjEiOwogIGlmICh3aW5kb3dbS0VZXSkgcmV0dXJuOwogIHdpbmRvd1tLRVldID0gdHJ1ZTsKCiAgZnVuY3Rpb24gZmluZE1pblNjb3JlSW5wdXQoKSB7CiAgICBjb25zdCBkaXJlY3QgPSBkb2N1bWVudC5xdWVyeVNlbGVjdG9yKCdpbnB1dFtuYW1lPSJtaW5fc2NvcmUiXSwgI21pbi1zY29yZSwgI21pblNjb3JlJyk7CiAgICBpZiAoZGlyZWN0KSByZXR1cm4gZGlyZWN0OwogICAgY29uc3QgbGFiZWxzID0gQXJyYXkuZnJvbShkb2N1bWVudC5xdWVyeVNlbGVjdG9yQWxsKCJsYWJlbCxkaXYsc3BhbixiIikpOwogICAgZm9yIChjb25zdCBlbCBvZiBsYWJlbHMpIHsKICAgICAgaWYgKC9taW4gc2NvcmUvaS50ZXN0KChlbC50ZXh0Q29udGVudCB8fCAiIikudHJpbSgpKSkgewogICAgICAgIGNvbnN0IGJveCA9IGVsLmNsb3Nlc3QoImRpdiIpIHx8IGVsLnBhcmVudEVsZW1lbnQ7CiAgICAgICAgY29uc3QgaW5wID0gYm94ICYmIGJveC5xdWVyeVNlbGVjdG9yKCdpbnB1dFt0eXBlPSJyYW5nZSJdLCBpbnB1dFt0eXBlPSJudW1iZXIiXScpOwogICAgICAgIGlmIChpbnApIHJldHVybiBpbnA7CiAgICAgIH0KICAgIH0KICAgIHJldHVybiBudWxsOwogIH0KCiAgZnVuY3Rpb24gZ2V0QWN0aXZlQXJjaGV0eXBlKCkgewogICAgaWYgKHR5cGVvZiBjdXJyZW50QXJjaCA9PT0gInN0cmluZyIgJiYgY3VycmVudEFyY2gpIHJldHVybiBjdXJyZW50QXJjaDsKICAgIGNvbnN0IHBhcmFtcyA9IG5ldyBVUkxTZWFyY2hQYXJhbXMod2luZG93LmxvY2F0aW9uLnNlYXJjaCk7CiAgICBpZiAocGFyYW1zLmdldCgiYXJjaGV0eXBlIikpIHJldHVybiBwYXJhbXMuZ2V0KCJhcmNoZXR5cGUiKTsKICAgIGNvbnN0IGFjdGl2ZSA9IGRvY3VtZW50LnF1ZXJ5U2VsZWN0b3IoIi5hcmNoLWJ0bi5hY3RpdmUsIFtkYXRhLWFyY2hldHlwZV0uYWN0aXZlLCBbYXJpYS1wcmVzc2VkPSd0cnVlJ10iKTsKICAgIHJldHVybiAoYWN0aXZlICYmIChhY3RpdmUuZGF0YXNldC5hcmNoZXR5cGUgfHwgYWN0aXZlLnZhbHVlKSkgfHwgInZpc2lvbl96ZXJvIjsKICB9CgogIGFzeW5jIGZ1bmN0aW9uIGRvd25sb2FkRmlsdGVyZWRHZW9KU09OKGUpIHsKICAgIGNvbnN0IHRhcmdldCA9IGUudGFyZ2V0ICYmIGUudGFyZ2V0LmNsb3Nlc3QoImEsIGJ1dHRvbiIpOwogICAgaWYgKCF0YXJnZXQpIHJldHVybjsKICAgIGNvbnN0IHR4dCA9ICh0YXJnZXQudGV4dENvbnRlbnQgfHwgIiIpLnRyaW0oKTsKICAgIGlmICghL2V4cG9ydFxzK2dlb2pzb24vaS50ZXN0KHR4dCkpIHJldHVybjsKCiAgICBlLnByZXZlbnREZWZhdWx0KCk7CiAgICBlLnN0b3BQcm9wYWdhdGlvbigpOwoKICAgIGNvbnN0IGFyY2ggPSBnZXRBY3RpdmVBcmNoZXR5cGUoKTsKICAgIGNvbnN0IG1pbklucCA9IGZpbmRNaW5TY29yZUlucHV0KCk7CiAgICBjb25zdCBtaW5TY29yZSA9IG1pbklucCA/IChwYXJzZUZsb2F0KG1pbklucC52YWx1ZSkgfHwgMCkgOiAwOwoKICAgIGNvbnN0IG9yaWdUZXh0ID0gdGFyZ2V0LnRleHRDb250ZW50OwogICAgdGFyZ2V0LnRleHRDb250ZW50ID0gIkV4cG9ydGluZy4uLiI7CiAgICB0cnkgewogICAgICBjb25zdCByID0gYXdhaXQgZmV0Y2goIi9hcGkvY2FuZGlkYXRlcz9hcmNoZXR5cGU9IiArIGVuY29kZVVSSUNvbXBvbmVudChhcmNoKSk7CiAgICAgIGlmICghci5vaykgdGhyb3cgbmV3IEVycm9yKCJIVFRQICIgKyByLnN0YXR1cyk7CiAgICAgIGNvbnN0IGZjID0gYXdhaXQgci5qc29uKCk7CiAgICAgIGNvbnN0IGZpbHRlcmVkID0gKGZjLmZlYXR1cmVzIHx8IFtdKS5maWx0ZXIoZnVuY3Rpb24oZikgewogICAgICAgIGNvbnN0IHMgPSBOdW1iZXIoKGYucHJvcGVydGllcyB8fCB7fSkuc2NvcmUpOwogICAgICAgIHJldHVybiAhTnVtYmVyLmlzTmFOKHMpICYmIHMgPj0gbWluU2NvcmU7CiAgICAgIH0pOwogICAgICBjb25zdCBvdXQgPSB7CiAgICAgICAgdHlwZTogIkZlYXR1cmVDb2xsZWN0aW9uIiwKICAgICAgICBtZXRhZGF0YTogewogICAgICAgICAgYXJjaGV0eXBlOiBhcmNoLAogICAgICAgICAgbWluX3Njb3JlOiBtaW5TY29yZSwKICAgICAgICAgIGZlYXR1cmVfY291bnQ6IGZpbHRlcmVkLmxlbmd0aCwKICAgICAgICAgIGV4cG9ydGVkX2F0OiBuZXcgRGF0ZSgpLnRvSVNPU3RyaW5nKCkKICAgICAgICB9LAogICAgICAgIGZlYXR1cmVzOiBmaWx0ZXJlZAogICAgICB9OwogICAgICBjb25zdCBibG9iID0gbmV3IEJsb2IoW0pTT04uc3RyaW5naWZ5KG91dCwgbnVsbCwgMildLCB7IHR5cGU6ICJhcHBsaWNhdGlvbi9nZW8ranNvbiIgfSk7CiAgICAgIGNvbnN0IHVybCA9IFVSTC5jcmVhdGVPYmplY3RVUkwoYmxvYik7CiAgICAgIGNvbnN0IGEgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJhIik7CiAgICAgIGEuaHJlZiA9IHVybDsKICAgICAgYS5kb3dubG9hZCA9ICJxdWVlbnNfYmlrZV8iICsgYXJjaCArICJfbWluIiArIG1pblNjb3JlLnRvRml4ZWQoMikgKyAiLmdlb2pzb24iOwogICAgICBkb2N1bWVudC5ib2R5LmFwcGVuZENoaWxkKGEpOwogICAgICBhLmNsaWNrKCk7CiAgICAgIGEucmVtb3ZlKCk7CiAgICAgIHNldFRpbWVvdXQoZnVuY3Rpb24oKSB7IFVSTC5yZXZva2VPYmplY3RVUkwodXJsKTsgfSwgMTAwMCk7CiAgICB9IGNhdGNoIChlcnIpIHsKICAgICAgYWxlcnQoIkV4cG9ydCBmYWlsZWQ6ICIgKyBlcnIubWVzc2FnZSk7CiAgICB9IGZpbmFsbHkgewogICAgICB0YXJnZXQudGV4dENvbnRlbnQgPSBvcmlnVGV4dDsKICAgIH0KICB9CgogIGRvY3VtZW50LmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgZG93bmxvYWRGaWx0ZXJlZEdlb0pTT04sIHRydWUpOwp9KSgpOwo8L3NjcmlwdD4=");const d=document.createElement("div");d.innerHTML=t;const s=d.firstElementChild;const n=document.createElement("script");n.textContent=s.textContent;document.body.appendChild(n);})();</script>
+</body>
+</html>
