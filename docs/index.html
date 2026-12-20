@@ -60,7 +60,6 @@
     <div class="card">
       <h2>1. Stakeholder Archetypes</h2>
       <div class="archetypes" id="archetype-buttons"></div>
-      <div class="btn-row"><a class="export-link" id="export-geojson" style="margin-top:0;flex:1;" href="/api/candidates?archetype=vision_zero" download="wq_sdss_vision_zero.geojson">Export GeoJSON</a><button type="button" class="mini-btn" id="reset-view">Reset View</button></div>
     </div>
     <div class="card">
       <h2>Archetype Weights</h2>
@@ -189,13 +188,12 @@
     async function loadData() {
       const info = activeArchInfo();
       const link = document.getElementById("export-geojson");
-      link.href = "/api/candidates?archetype=" + encodeURIComponent(currentArch);
       link.setAttribute("download", "wq_sdss_" + currentArch + ".geojson");
       const kpiArch = document.getElementById("kpi-arch");
       if (kpiArch) kpiArch.textContent = info[1];
       const countEl = document.getElementById("kpi-count");
       if (countEl) countEl.textContent = "Updating...";
-      const resp = await fetch("/api/candidates?archetype=" + encodeURIComponent(currentArch));
+      const resp = await fetch('./candidates.json'));
       rawGeoJSON = await resp.json();
       renderLayer();
     }
@@ -243,7 +241,7 @@
     const archCache = {};
     async function getArchetypeCollection(arch) {
       if (archCache[arch]) return archCache[arch];
-      const r = await fetch("/api/candidates?archetype=" + encodeURIComponent(arch));
+      const r = await fetch('./candidates.json'));
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
       const index = new Map();
@@ -311,7 +309,7 @@
   const cache = {};
   async function loadArchMap(arch) {
     if (cache[arch]) return cache[arch];
-    const r = await fetch("/api/candidates?archetype=" + encodeURIComponent(arch));
+    const r = await fetch('./candidates.json'));
     if (!r.ok) throw new Error("HTTP " + r.status);
     const data = await r.json();
     const m = new Map();
