@@ -136,7 +136,7 @@
         const key = entry[0], v = entry[1];
         const pct = Math.round(v * 100);
         const meta = WEIGHT_META[key] || [key, ""];
-        return '<div class="w-row"><div class="w-head"><span><strong>' + meta[0] + '</strong></span><span>' + pct + '%</span></div><div style="font-size:10px;color:#6b7280;margin-bottom:3px;">' + meta[1] + '</div><div class="w-bar"><div class="w-fill" style="width:' + pct + '%"></div></div></div>';
+        return '<div class="w-row"><div class="w-head"><span><strong>' + meta[0] + '</strong></span><span>' + pct + '%</span></div><div style=\"font-size:10px;color:#6b7280;margin-bottom:3px;\">' + meta[1] + '</div><div class="w-bar"><div class="w-fill" style=\"width:' + pct + '%\"></div></div></div>';
       }).join("");
     }
     function renderButtons() {
@@ -222,7 +222,7 @@ function renderLayer() {
       div.innerHTML =
         "<b>" + info[1] + "</b>" +
         "<div style='font-size:10px;color:#d1d5db;margin-bottom:4px;max-width:195px;'>" + info[2] + "</div>" +
-        rows.map(function(r) { return '<div><i style="background:' + r[0] + '"></i>' + r[1] + '</div>'; }).join("") +
+        rows.map(function(r) { return '<div><i style=\"background:' + r[0] + '\"></i>' + r[1] + '</div>'; }).join("") +
         "<div style='font-size:9.5px;color:#e5e7eb;margin-top:5px;border-top:1px solid rgba(255,255,255,0.2);padding-top:4px;max-width:195px;'>Red = stronger composite fit; Blue = weaker fit (relative MCDA score, not crash count).</div>";
     }
     document.getElementById("min-score").addEventListener("input", renderLayer);
@@ -238,7 +238,7 @@ function renderLayer() {
       const box = document.createElement("div");
       box.className = "cmp-box";
       box.id = "unit-compare";
-      box.innerHTML = '<b>Selected Unit Trade-offs</b><div id="unit-compare-body" style="color:#6b7280;margin-top:4px;">Click any point on the map to compare scores across archetypes.</div>';
+      box.innerHTML = '<b>Selected Unit Trade-offs</b><div id="unit-compare-body" style=\"color:#6b7280;margin-top:4px;\">Click any point on the map to compare scores across archetypes.</div>';
       sidebar.appendChild(box);
     }
 
@@ -343,12 +343,12 @@ function renderLayer() {
         const k = item[0], label = item[1];
         const v = scores[k];
         const txt = (typeof v === "number" && !Number.isNaN(v)) ? v.toFixed(3) : "—";
-        const cls = (k === active) ? " style="background:#dbeafe;font-weight:600;"" : "";
-        return "<tr" + cls + "><td>" + label + "</td><td style="text-align:right;">" + txt + "</td></tr>";
+        const cls = (k === active) ? " style=\"background:#dbeafe;font-weight:600;\"" : "";
+        return "<tr" + cls + "><td>" + label + "</td><td style=\"text-align:right;\">" + txt + "</td></tr>";
       }).join("");
       body.innerHTML =
         "<div><b>Unit " + uid + "</b> · Crashes: " + (props.crashes_500ft ?? "—") + " · Docks: " + (props.docks_qtr_mi ?? "—") + "</div>" +
-        "<table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;"><thead><tr><th style="text-align:left;">Archetype</th><th style="text-align:right;">Score</th></tr></thead><tbody>" + rows + "</tbody></table>";
+        "<table style=\"width:100%;border-collapse:collapse;margin-top:6px;font-size:11px;\"><thead><tr><th style=\"text-align:left;\">Archetype</th><th style=\"text-align:right;\">Score</th></tr></thead><tbody>" + rows + "</tbody></table>";
     } catch (e) {
       body.textContent = "Comparison error: " + e.message;
     }
@@ -392,11 +392,11 @@ function renderLayer() {
       details.id = "method-notes";
       details.style.cssText = "margin-top:10px;padding:8px;border:1px solid #e2e8f0;border-radius:6px;background:#ffffff;font-size:11px;color:#334155;";
       details.innerHTML =
-        "<summary style="cursor:pointer;font-weight:600;">Methodology &amp; Data Notes</summary>" +
-        "<div style="margin-top:6px;line-height:1.45;">" +
+        "<summary style=\"cursor:pointer;font-weight:600;\">Methodology &amp; Data Notes</summary>" +
+        "<div style=\"margin-top:6px;line-height:1.45;\">" +
         "<div><b>Relative MCDA:</b> Scores are normalized trade-off indices (red = stronger fit, blue = weaker fit), not raw crash counts.</div>" +
-        "<div style="margin-top:4px;"><b>Inputs:</b> 500ft crash context, 1/4-mi dock access, bike-gap coverage, bus overlap, and curb parking sensitivity.</div>" +
-        "<div style="margin-top:4px;"><b>Guardrail:</b> Custom weight sets should sum to 100% before comparing across archetypes.</div>" +
+        "<div style=\"margin-top:4px;\"><b>Inputs:</b> 500ft crash context, 1/4-mi dock access, bike-gap coverage, bus overlap, and curb parking sensitivity.</div>" +
+        "<div style=\"margin-top:4px;\"><b>Guardrail:</b> Custom weight sets should sum to 100% before comparing across archetypes.</div>" +
         "</div>";
       sidebar.appendChild(details);
     }
@@ -406,7 +406,7 @@ function renderLayer() {
     ensurePart2UI();
     const badge = document.getElementById("weight-guardrail");
     if (!badge) return;
-    const inputs = Array.from(document.querySelectorAll("#weights input[type="range"], .weights input[type="range"], input[data-weight]"));
+    const inputs = Array.from(document.querySelectorAll("#weights input[type=\"range\"], .weights input[type=\"range\"], input[data-weight]"));
     if (!inputs.length) {
       badge.textContent = "Weight sum: preset active (verify 100% for custom sliders)";
       return;
