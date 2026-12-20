@@ -161,8 +161,8 @@
       renderWeights();
       updateLegend();
     }
-    const ARCH_WEIGHTS={vision_zero:{crash:.45,dock:.15,base:.4},working_class:{crash:.25,dock:.35,base:.4},commercial_driver:{crash:.2,dock:.1,base:.7},emergency_response:{crash:.5,dock:.1,base:.4},bike_extension:{crash:.2,dock:.3,base:.5},residential_preservation:{crash:.15,dock:.15,base:.7}};function _oldArchetypeScore(props,arch){const base=Number(props.score)||0,x=ARCH_WEIGHTS[arch];if(!x)return base;const c=Math.min(1,(Number(props.crashes_500ft)||0)/10),d=Math.min(1,(Number(props.docks_qtr_mi)||0)/5);return Math.max(0,Math.min(1,x.base*base+x.crash*c+x.dock*d));}
-function archScore(props,arch){return (props.scores&&props.scores[arch]!==undefined)?Number(props.scores[arch]):Number(props.score)||0;}
+    const ARCH_WEIGHTS={vision_zero:{crash:.45,dock:.15,base:.4},working_class:{crash:.25,dock:.35,base:.4},commercial_driver:{crash:.2,dock:.1,base:.7},emergency_response:{crash:.5,dock:.1,base:.4},future_bike_expansion:{crash:.2,dock:.3,base:.5},residential_preservation:{crash:.15,dock:.15,base:.7}};function _oldArchetypeScore(props,arch){const base=Number(props.score)||0,x=ARCH_WEIGHTS[arch];if(!x)return base;const c=Math.min(1,(Number(props.crashes_500ft)||0)/10),d=Math.min(1,(Number(props.docks_qtr_mi)||0)/5);return Math.max(0,Math.min(1,x.base*base+x.crash*c+x.dock*d));}
+function archScore(props,arch){return (props.scores&&props.scores[arch]!==undefined)?Number(props.scores[arch]):_oldArchetypeScore(props,arch);}
 function renderLayer() {
       if (!rawGeoJSON) return;
       const minScore = Number(document.getElementById("min-score").value);
@@ -266,13 +266,9 @@ function renderLayer() {
         const archList = (typeof ARCHETYPES !== "undefined") ? ARCHETYPES : [];
         const activeKey = (typeof currentArch !== "undefined") ? currentArch : "";
         const scores = {};
-        if (activeKey) scores[activeKey] = Number(props.score);
-
-        await Promise.all(archList.map(async function(item) {
-          const key = item[0];
-          const idx = await getArchetypeCollection(key);
-          if (idx.has(uid)) scores[key] = idx.get(uid);
-        }));
+    archList.forEach(function(item) {
+      scores[item[0]] = archScore(props, item[0]);
+    });
 
         const rows = archList.map(function(item) {
           const key = item[0], label = item[1];
@@ -334,11 +330,9 @@ function renderLayer() {
       const list = (typeof ARCHETYPES !== "undefined") ? ARCHETYPES : [];
       const active = (typeof currentArch !== "undefined") ? currentArch : "";
       const scores = {};
-      if (active) scores[active] = Number(props.score);
-      await Promise.all(list.map(async function(item) {
-        const m = await loadArchMap(item[0]);
-        if (m.has(uid)) scores[item[0]] = m.get(uid);
-      }));
+    list.forEach(function(item) {
+      scores[item[0]] = archScore(props, item[0]);
+    });
       const rows = list.map(function(item) {
         const k = item[0], label = item[1];
         const v = scores[k];
