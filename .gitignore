@@ -8,3 +8,11 @@ templates/index.html.bak
 app.py.bak
 templates/index.html.bak
 *.parquet
+
+# Local scratch and backup files
+data/
+modeler/
+patch_weights.py
+raw/
+scripts/
+docs/index.html.bak
