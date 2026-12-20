@@ -161,7 +161,8 @@
       renderWeights();
       updateLegend();
     }
-    const ARCH_WEIGHTS={vision_zero:{crash:.45,dock:.15,base:.4},working_class:{crash:.25,dock:.35,base:.4},commercial_driver:{crash:.2,dock:.1,base:.7},emergency_response:{crash:.5,dock:.1,base:.4},bike_extension:{crash:.2,dock:.3,base:.5},residential_preservation:{crash:.15,dock:.15,base:.7}};function archetypeScore(props,arch){const base=Number(props.score)||0,x=ARCH_WEIGHTS[arch];if(!x)return base;const c=Math.min(1,(Number(props.crashes_500ft)||0)/10),d=Math.min(1,(Number(props.docks_qtr_mi)||0)/5);return Math.max(0,Math.min(1,x.base*base+x.crash*c+x.dock*d));}
+    const ARCH_WEIGHTS={vision_zero:{crash:.45,dock:.15,base:.4},working_class:{crash:.25,dock:.35,base:.4},commercial_driver:{crash:.2,dock:.1,base:.7},emergency_response:{crash:.5,dock:.1,base:.4},bike_extension:{crash:.2,dock:.3,base:.5},residential_preservation:{crash:.15,dock:.15,base:.7}};function _oldArchetypeScore(props,arch){const base=Number(props.score)||0,x=ARCH_WEIGHTS[arch];if(!x)return base;const c=Math.min(1,(Number(props.crashes_500ft)||0)/10),d=Math.min(1,(Number(props.docks_qtr_mi)||0)/5);return Math.max(0,Math.min(1,x.base*base+x.crash*c+x.dock*d));}
+function archScore(props,arch){return (props.scores&&props.scores[arch]!==undefined)?Number(props.scores[arch]):Number(props.score)||0;}
 function renderLayer() {
       if (!rawGeoJSON) return;
       const minScore = Number(document.getElementById("min-score").value);
@@ -169,17 +170,17 @@ function renderLayer() {
       document.getElementById("min-val").textContent = minScore.toFixed(2);
       document.getElementById("rad-val").textContent = radius + "px";
       candidateGroup.clearLayers();
-      const features = (rawGeoJSON.features || []).filter(function(f) { return archetypeScore(f.properties, currentArch) >= minScore; }).map(function(f) {
+      const features = (rawGeoJSON.features || []).filter(function(f) { return archScore(f.properties, currentArch) >= minScore; }).map(function(f) {
         if (f.geometry && f.geometry.type === "MultiPoint" && Array.isArray(f.geometry.coordinates[0])) {
           return Object.assign({}, f, { geometry: { type: "Point", coordinates: f.geometry.coordinates[0] } });
         }
         return f;
       });
       L.geoJSON({ type: "FeatureCollection", features: features }, {
-        pointToLayer: function(f, latlng) { return L.circleMarker(latlng, { radius: radius, fillColor: colorFor(archetypeScore(f.properties, currentArch)), color: "#1f2937", weight: 0.7, fillOpacity: 0.82 }); },
-        onEachFeature: function(f, l) { const p = f.properties; l.bindPopup("<b>Unit " + p.unit_id + "</b><br><i>" + activeArchInfo()[1] + "</i><br>Score: " + archetypeScore(p, currentArch).toFixed(3) + "<br>Crashes (500ft): " + p.crashes_500ft + "<br>Docks (1/4 mi): " + p.docks_qtr_mi); }
+        pointToLayer: function(f, latlng) { return L.circleMarker(latlng, { radius: radius, fillColor: colorFor(archScore(f.properties, currentArch)), color: "#1f2937", weight: 0.7, fillOpacity: 0.82 }); },
+        onEachFeature: function(f, l) { const p = f.properties; l.bindPopup("<b>Unit " + p.unit_id + "</b><br><i>" + activeArchInfo()[1] + "</i><br>Score: " + archScore(p, currentArch).toFixed(3) + "<br>Crashes (500ft): " + p.crashes_500ft + "<br>Docks (1/4 mi): " + p.docks_qtr_mi); }
       }).addTo(candidateGroup);
-      const scores = features.map(function(f) { return archetypeScore(f.properties, currentArch); }).filter(function(v) { return !Number.isNaN(v); });
+      const scores = features.map(function(f) { return archScore(f.properties, currentArch); }).filter(function(v) { return !Number.isNaN(v); });
       const mean = scores.length ? scores.reduce(function(a, b) { return a + b; }, 0) / scores.length : 0;
       const hotPct = scores.length ? 100 * scores.filter(function(v) { return v >= 0.80; }).length / scores.length : 0;
       document.getElementById("kpi-mean").textContent = mean.toFixed(3);
